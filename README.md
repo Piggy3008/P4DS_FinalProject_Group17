@@ -97,11 +97,15 @@ Q6 uses a time-based split with an explicit leakage list instead of a random spl
 
 - **Train and test split by time:** the model trains on model years ≤ 2021 and is tested once on model years 2022–2024.
 - **Columns excluded to avoid leakage:** Make, Model, Electric Range, Base MSRP, CAFV eligibility, VIN, DOL Vehicle ID. They describe the vehicle itself and almost determine its type.
-- **Metrics:** ROC-AUC and balanced accuracy, because the classes are imbalanced (78% BEV).
+- **Cross-validation:** expanding-window folds on whole model years (validate on 2018, 2019, 2020, 2021), training set only.
+- **Models:** majority-class baseline, logistic regression and histogram gradient boosting, each in one scikit-learn `Pipeline`.
+- **Metrics:** ROC-AUC and balanced accuracy, because the classes are imbalanced (73% BEV in train, 83% in test).
 
 ## Key findings
 
-*(To be filled in after the analysis.)*
+*(Q1–Q5 to be filled in after the analysis.)*
+
+- **Q6.** Place and area context predict BEV vs PHEV only slightly better than chance: test ROC-AUC 0.58 for the model chosen on CV (logistic regression; gradient boosting 0.63), against 0.50 for the baseline. Even a perfect tract-level predictor would reach only 0.70. Education and income matter most; public charging density and utility type add nothing. Most errors are PHEV SUVs (Jeep Wrangler 4xe, BMW X5, RAV4 Prime) bought in the same areas as BEVs, so the mix is driven by the vehicle market more than by place.
 
 ## How to run
 
