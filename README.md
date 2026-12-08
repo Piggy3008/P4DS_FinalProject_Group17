@@ -53,8 +53,9 @@ Key data-quality facts (details in Notebook 01):
 
 - `Electric Range == 0` in 91,950 rows (51.7%). These are BEVs whose range DOL has not yet researched (100% of BEVs from model year 2022 on), not a real 0-mile range. They are treated as missing.
 - `Base MSRP == 0` in 174,522 rows (98.1%), so MSRP is treated as unrecorded and not used.
-- `Electric Utility` lists **several overlapping service territories** separated by `|` or `||`, for example `PUGET SOUND ENERGY INC||CITY OF TACOMA - (WA)`. The federal wholesaler Bonneville Power Administration appears in many strings. Q5 tests three attribution rules.
+- `Electric Utility` lists **several overlapping service territories** separated by `|` or `||`, for example `PUGET SOUND ENERGY INC||CITY OF TACOMA - (WA)`. The federal wholesaler Bonneville Power Administration appears in many strings. The field is also wrong in places: 95% of Snohomish County EVs are tagged Puget Sound Energy, although Snohomish PUD supplies the whole county. Q5 compares five attribution rules, including one that corrects these checked errors.
 - 389 vehicles are registered outside Washington. They are excluded from the geographic questions.
+- Two census tracts next to Seattle–Tacoma airport hold 3,280 EVs (up to 491 per 1,000 residents, 29% BEV). These are rental-fleet registrations, not resident adoption, and Q5 sets them aside.
 - The ACS 2024 tables use the same **2020** tract boundaries as the EV table, so **100% of WA vehicles** match a census tract and all 39 counties match.
 - The charging-station export stops in **July 2022**, while the EV snapshot is from 2024. Station density is therefore a slightly older measure of each area's infrastructure. This is listed as a limitation.
 
@@ -103,7 +104,16 @@ Q6 uses a time-based split with an explicit leakage list instead of a random spl
 
 ## Key findings
 
-*(Q1–Q5 to be filled in after the analysis.)*
+*(Q1–Q4 to be filled in after the analysis.)*
+
+- **Q5.** Raw adoption differs a lot by utility ownership type: municipal areas (Seattle, Tacoma) have a median of 25 EVs per 1,000 residents, IOU areas 15, PUD areas 13 and cooperative areas 11. Most of this gap goes with income and education. IOU tracts with the same income and metro status are the comparison:
+  - PUD areas have 14% fewer EVs per resident (rate ratio 0.86 [0.80, 0.92]).
+  - Cooperative areas have 19% fewer (0.81 [0.71, 0.91]).
+  - Municipal areas have 9% more (1.09 [1.01, 1.18]).
+  - Doubling income goes with 3.2× as many EVs per resident.
+  - Once education is also held fixed, the PUD gap disappears and municipal areas fall below IOU areas.
+
+  The BEV share is almost the same everywhere (77.8–80.0% after standardising for income, metro status and model year). The answer is very sensitive to how the multi-utility field is parsed: the rule decides whether 63% or 52% of EVs count as IOU customers and changes the effect size four-fold. Only "PUD and cooperative areas adopt less than comparable IOU areas" holds under every rule.
 
 - **Q6.** Place and area context predict BEV vs PHEV only slightly better than chance: test ROC-AUC 0.58 for the model chosen on CV (logistic regression; gradient boosting 0.63), against 0.50 for the baseline. Even a perfect tract-level predictor would reach only 0.70. Education and income matter most; public charging density and utility type add nothing. Most errors are PHEV SUVs (Jeep Wrangler 4xe, BMW X5, RAV4 Prime) bought in the same areas as BEVs, so the mix is driven by the vehicle market more than by place.
 
