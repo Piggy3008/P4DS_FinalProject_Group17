@@ -261,7 +261,7 @@ def load_acs_tract(path: Path | str = RAW_DIR / "acs2024_5yr_wa_tract.json") -> 
 def load_rucc(path: Path | str = RAW_DIR / "wa_county_rucc.csv") -> pd.DataFrame:
     """USDA rural-urban continuum codes; codes 1-3 are metropolitan."""
     rucc = pd.read_csv(path, dtype={"county_fips": str})
-    rucc["metro"] = np.where(rucc["rucc_2013"] <= 3, "Metro", "Nonmetro")
+    rucc["metro"] = np.where(rucc["rucc_2023"] <= 3, "Metro", "Nonmetro")
     return rucc.rename(columns={"County": "county"})
 
 

@@ -47,7 +47,7 @@ slides.pdf              # TODO: final presentation
 | Main | `Electric_Vehicle_Population_Data.csv` | One registered BEV/PHEV (177,866 rows × 17 columns) | [Kaggle – utkarshx27, 2024 snapshot](https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data) of the **WA Department of Licensing** release on [data.wa.gov (`f6w7-q2d2`)](https://data.wa.gov/d/f6w7-q2d2). ODbL v1.0 |
 | Auxiliary | `acs2024_5yr_wa_county.json`, `acs2024_5yr_wa_tract.json` | One WA county (39) / 2020 census tract (1,784) | U.S. Census Bureau **American Community Survey 2024 5-year** estimates (2020–2024), retrieved from the [Census Reporter API](https://censusreporter.org/). Tables B01003, B19013, B19301, B17001, B08301, B15003, B25003. U.S. public domain |
 | Auxiliary | `afdc_fuel_stations_2022.csv` | One alternative-fuel station (U.S. + Canada, July 2022) | U.S. DOE **Alternative Fuels Data Center** (NREL), via [Kaggle – saketpradhan](https://www.kaggle.com/datasets/saketpradhan/electric-and-alternative-fuel-charging-stations). U.S. public domain |
-| Auxiliary | `seer_rural_urban_continuum_codes.pdf` → `wa_county_rucc.csv` | One county | USDA ERS **Rural-Urban Continuum Codes** 2013/2023, as published by [NCI SEER](https://seer.cancer.gov/seerstat/variables/countyattribs/ruralurban.html). U.S. public domain |
+| Auxiliary | `seer_rural_urban_continuum_codes.pdf` → `wa_county_rucc.csv` | One county | USDA ERS **Rural-Urban Continuum Codes** 2023 (2013 also kept), as published by [NCI SEER](https://seer.cancer.gov/seerstat/variables/countyattribs/ruralurban.html). U.S. public domain |
 
 Key data-quality facts (details in Notebook 01):
 
@@ -81,7 +81,7 @@ Public notebooks for this dataset on the [Kaggle Code tab](https://www.kaggle.co
 - they report bootstrap confidence intervals and effect sizes (D5);
 - they test how robust each conclusion is to the `Electric Range == 0` placeholder and to multi-utility strings (D6).
 
-Q6 uses a time-based split with an explicit leakage list instead of a random split. *(TODO: list every Kaggle notebook the group actually read.)*
+Q6 uses a time-based split with an explicit leakage list instead of a random split. The public work we read is listed under [References](#references) (section B).
 
 ## Research questions
 
@@ -140,6 +140,52 @@ Run order:
 5. `notebooks/03_ml_question.ipynb`
 
 To run everything headless: `jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb`.
+
+## References
+
+### A. Data sources
+
+1. Washington State Department of Licensing (2024). *Electric Vehicle Population Data* [dataset]. data.wa.gov, `f6w7-q2d2`. https://data.wa.gov/d/f6w7-q2d2 (catalog entry: https://catalog.data.gov/dataset/electric-vehicle-population-data). Licensed under ODbL v1.0.
+2. utkarshx27 (2024). *Electric Vehicle Population Data 2024*, version 2 (5 April 2024) [Kaggle dataset]. https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data
+3. U.S. Census Bureau (2025). *American Community Survey 2020–2024 5-year estimates*, tables B01003, B19013, B19301, B17001, B08301, B15003, B25003. Retrieved through the Census Reporter API (release `acs2024_5yr`). https://censusreporter.org/
+4. U.S. Census Bureau. *What are the population thresholds for the American Community Survey?* https://www.census.gov/help/topics/faq.what-are-the-population-thresholds-for-the-acs.html
+5. U.S. Department of Energy, Alternative Fuels Data Center / National Renewable Energy Laboratory (2022). *Alternative fuel stations*, July 2022 export, via the Kaggle mirror by saketpradhan. https://www.kaggle.com/datasets/saketpradhan/electric-and-alternative-fuel-charging-stations
+6. USDA Economic Research Service (2024). *Rural-Urban Continuum Codes, 2023*. https://www.ers.usda.gov/data-products/rural-urban-continuum-codes/documentation ; WA codes taken from the National Cancer Institute SEER table (1974–2023): https://seer.cancer.gov/seerstat/variables/countyattribs/ruralurban.html
+7. Open Data Commons. *Open Database License (ODbL) v1.0*. http://opendatacommons.org/licenses/odbl/1.0/
+
+### B. Existing work on this dataset
+
+8. Kaggle notebooks for the dataset (Code tab): https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data/code
+9. *The Status of Electric Vehicles in Washington*. https://merjemmm.github.io/WA-EV-Analysis/
+10. *(TODO, whole group: add each Kaggle notebook or analysis the group actually read, as "Author (year). Title. URL", with one line on what we took from it or how our work differs.)*
+
+### C. Domain sources used to check the data
+
+11. Snohomish County PUD. *Quick facts* (service area: all of Snohomish County and Camano Island). https://www.snopud.com/quickfacts (used in Q5 to check the `Electric Utility` labels).
+12. Tacoma Public Utilities. *About Tacoma Power* (service area and service area map). https://www.mytpu.org/about-tpu/services/power/about-tacoma-power/ (used in Q5).
+
+### D. Methods
+
+13. Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. *Journal of the American Statistical Association*, 47(260), 583–621.
+14. Tomczak, M., & Tomczak, E. (2014). The need to report effect size estimates revisited: An overview of some recommended measures of effect size. *Trends in Sport Sciences*, 1(21), 19–25. (ε² for Kruskal–Wallis)
+15. Efron, B., & Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall/CRC.
+16. Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, 22(158), 209–212.
+17. Hernán, M. A., & Robins, J. M. (2020). *Causal Inference: What If*. Chapman & Hall/CRC. (standardisation / g-computation, used for the adjusted BEV share in Q5)
+18. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32. (origin of permutation importance, used in Q6)
+19. *(TODO, Phúc and Toàn: add the methods used in Q1–Q4, e.g. the HHI definition used in Q4.)*
+
+### E. Software
+
+20. Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
+21. McKinney, W. (2010). Data structures for statistical computing in Python. *Proceedings of the 9th Python in Science Conference*, 56–61. (pandas)
+22. Virtanen, P., et al. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. *Nature Methods*, 17, 261–272.
+23. Harris, C. R., et al. (2020). Array programming with NumPy. *Nature*, 585, 357–362.
+24. Hunter, J. D. (2007). Matplotlib: A 2D graphics environment. *Computing in Science & Engineering*, 9(3), 90–95.
+
+### F. Course materials and AI assistance
+
+25. CSC17104 Programming for Data Science, *Final Project* brief (2026), `docs/CSC17104_2026_Final_Project.pdf`, and the lecturer's *Final Project* slides.
+26. LLM assistance: every use is recorded, with the prompt purpose and what was checked, in [`LLM_USAGE.md`](LLM_USAGE.md).
 
 ## License and attribution
 
