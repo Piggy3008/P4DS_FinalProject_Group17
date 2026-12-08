@@ -51,7 +51,7 @@ slides.pdf              # TODO: final presentation
 
 Key data-quality facts (details in Notebook 01):
 
-- `Electric Range == 0` in 91,950 rows (51.7%). These are mostly BEVs from model year 2021 onward whose range DOL has not yet researched, not a real 0-mile range. They are treated as missing.
+- `Electric Range == 0` in 91,950 rows (51.7%). These are BEVs whose range DOL has not yet researched (100% of BEVs from model year 2022 on), not a real 0-mile range. They are treated as missing.
 - `Base MSRP == 0` in 174,522 rows (98.1%), so MSRP is treated as unrecorded and not used.
 - `Electric Utility` lists **several overlapping service territories** separated by `|` or `||`, for example `PUGET SOUND ENERGY INC||CITY OF TACOMA - (WA)`. The federal wholesaler Bonneville Power Administration appears in many strings. Q5 tests three attribution rules.
 - 389 vehicles are registered outside Washington. They are excluded from the geographic questions.
@@ -73,7 +73,7 @@ Q6 uses a time-based split with an explicit leakage list instead of a random spl
 
 | ID | Question | Owner | Depth criteria |
 |---|---|---|---|
-| Q1 | Across model years 2011–2024, how have the BEV share and the typical electric range of EVs changed, and how much of the range trend comes from **within-maker improvement** rather than from the growing share of Tesla? | Phúc | D2, D4, D5, D6 |
+| Q1 | How has the BEV share of EVs changed across model years 2011–2023, and how has the typical electric range changed over the model years DOL has researched (2011–2021)? How much of the range trend comes from **within-maker improvement** rather than from Tesla's growing share? | Phúc | D2, D4, D5, D6 |
 | Q2 | At county level, are EV registrations per 1,000 residents more strongly associated with **median household income** or with **public charging ports per 10,000 residents**, and do these associations hold **within metro and nonmetro counties** separately? | Phúc | D1, D3, D4, D5, D6 |
 | Q3 | Does the **PHEV share** of registered EVs rise with distance from downtown Seattle, and does the gradient remain after controlling for **model year** and **county income**? | Toàn | D1, D3, D4, D5 |
 | Q4 | Within Washington's 49 legislative districts, how have **Tesla's share** and brand concentration (**HHI**) changed across model-year cycles, and are districts converging towards a more competitive EV market? | Toàn | D2, D3, D4, D5 |
