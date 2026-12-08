@@ -45,7 +45,7 @@ slides.pdf              # TODO: final presentation
 | Role | File in `data/raw/` | Grain | Source and license |
 |---|---|---|---|
 | Main | `Electric_Vehicle_Population_Data.csv` | One registered BEV/PHEV (177,866 rows × 17 columns) | [Kaggle – utkarshx27, 2024 snapshot](https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data) of the **WA Department of Licensing** release on [data.wa.gov (`f6w7-q2d2`)](https://data.wa.gov/d/f6w7-q2d2). ODbL v1.0 |
-| Auxiliary | `acs2017_county_data.csv`, `acs2017_census_tract_data.csv` | One U.S. county / census tract | U.S. Census Bureau **ACS 2017 5-year** estimates, via [Kaggle – muonneutrino](https://www.kaggle.com/datasets/muonneutrino/us-census-demographic-data). CC0 |
+| Auxiliary | `acs2024_5yr_wa_county.json`, `acs2024_5yr_wa_tract.json` | One WA county (39) / 2020 census tract (1,784) | U.S. Census Bureau **American Community Survey 2024 5-year** estimates (2020–2024), retrieved from the [Census Reporter API](https://censusreporter.org/). Tables B01003, B19013, B19301, B17001, B08301, B15003, B25003. U.S. public domain |
 | Auxiliary | `afdc_fuel_stations_2022.csv` | One alternative-fuel station (U.S. + Canada, July 2022) | U.S. DOE **Alternative Fuels Data Center** (NREL), via [Kaggle – saketpradhan](https://www.kaggle.com/datasets/saketpradhan/electric-and-alternative-fuel-charging-stations). U.S. public domain |
 | Auxiliary | `seer_rural_urban_continuum_codes.pdf` → `wa_county_rucc.csv` | One county | USDA ERS **Rural-Urban Continuum Codes** 2013/2023, as published by [NCI SEER](https://seer.cancer.gov/seerstat/variables/countyattribs/ruralurban.html). U.S. public domain |
 
@@ -55,8 +55,21 @@ Key data-quality facts (details in Notebook 01):
 - `Base MSRP == 0` in 174,522 rows (98.1%), so MSRP is treated as unrecorded and not used.
 - `Electric Utility` lists **several overlapping service territories** separated by `|` or `||`, for example `PUGET SOUND ENERGY INC||CITY OF TACOMA - (WA)`. The federal wholesaler Bonneville Power Administration appears in many strings. Q5 tests three attribution rules.
 - 389 vehicles are registered outside Washington. They are excluded from the geographic questions.
-- The census tables use **2010** tract boundaries, while the EV table uses **2020** tracts. About 69% of WA vehicles fall in a tract whose ID is unchanged, and every merge reports the unmatched keys.
-- Auxiliary sources come from different years (ACS 2017, stations July 2022, EVs 2024). This timing gap is listed as a limitation.
+- The ACS 2024 tables use the same **2020** tract boundaries as the EV table, so **100% of WA vehicles** match a census tract and all 39 counties match.
+- The charging-station export stops in **July 2022**, while the EV snapshot is from 2024. Station density is therefore a slightly older measure of each area's infrastructure. This is listed as a limitation.
+
+### Why auxiliary datasets?
+
+The main file answers **where** EVs are registered and **which kind** they are. It cannot answer **why**, because it has no information about the places themselves. It only counts EVs: it has no population, no income, no charging stations and no urban/rural label. Each auxiliary source fills one specific gap that a question needs:
+
+| Auxiliary source | Gap in the main file | Questions | Why this source |
+|---|---|---|---|
+| **ACS 2024 5-year** (U.S. Census Bureau) | No denominator for an *adoption rate*. King County holds 52% of WA's EVs, but it is also the most populous county. No income, education, housing or commuting data | Q2, Q3, Q5, Q6 | Official survey; covers the same years as the EV snapshot (2020–2024); uses the same 2020 tract IDs, so the join is exact |
+| **AFDC public stations** (U.S. DOE / NREL) | No charging infrastructure at all | Q2, Q6 | The national reference list of public chargers, with location, opening date and port counts |
+| **USDA Rural-Urban Continuum Codes** | No urban/rural classification, needed as a confounder (D4) | Q2, Q5 | Official federal classification, so the group does not invent its own population threshold |
+| **Utility-type table** (built by the team in `src/features.py`) | Only utility names, no ownership type | Q5, Q6 | Rules are written in code (`PUD…` → PUD, `CITY OF…` → Municipal, named IOUs, cooperatives) and can be checked |
+
+Every merge reports row counts before and after and the unmatched keys (Notebook 01, §2.6).
 
 ### Existing public work
 
