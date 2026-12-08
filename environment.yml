@@ -1,4 +1,4 @@
-name: pfds
+name: wa-ev-insights
 channels:
   - conda-forge
   - nodefaults
@@ -13,4 +13,7 @@ dependencies:
   - jupyterlab
   - ipykernel
   - nbconvert        # run notebooks headless: jupyter nbconvert --execute
+  - pymupdf          # read the SEER rural-urban code PDF (src/data_sources.py)
   - pip
+  - pip:
+      - kagglehub    # download the Kaggle datasets (src/data_sources.py)

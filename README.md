@@ -1,6 +1,18 @@
-# Group 17 — Programming for Data Science Final Project
+# Group 17 — WA-EV-Insights (CSC17104 Programming for Data Science)
 
-WA-EV-Insights explores the Washington State Electric Vehicle (EV) Population dataset for **CSC17104 – Programming for Data Science**. Notebooks 01 and 02 cover source and data-quality review, exploratory analysis, and research questions Q1–Q5. Notebook 03 contains the separate Q6 machine-learning work.
+We study the **Washington State Electric Vehicle Population** dataset. The project asks where electric vehicles (EVs) are adopted, which kind (battery-electric, BEV, or plug-in hybrid, PHEV), and why. We combine the vehicle registrations with census, charging-station and rural-urban data. Notebook 01 covers data collection and exploration. The 02 notebooks answer the analysis questions Q1–Q5. Notebook 03 answers the machine-learning question Q6.
+
+## Team and ownership
+
+| Member | Student ID | Questions | Shared work |
+|---|---:|---|---|
+| Nguyễn Trực Phúc | 24127109 | Q1, Q2 | Data card (Notebook 01 §1), `src/cleaning.py` |
+| Nguyễn Thanh Toàn | 24127559 | Q3, Q4 | Auxiliary data and merges, `src/features.py` |
+| Phạm Tấn Nhật Thịnh | 24127244 | Q5, Q6 (ML) | Data quality and EDA (Notebook 01 §2–3), `src/data_sources.py`, `src/stats_utils.py`, `src/viz.py` |
+
+Task board: *(TODO: add the Google Sheets / Trello link)*
+
+Each member works on their own branch (`phuc/…`, `toan/…`, `thinh/…`) and merges into `main` through a pull request after a group review.
 
 ## Repository structure
 
@@ -8,10 +20,11 @@ WA-EV-Insights explores the Washington State Electric Vehicle (EV) Population da
 README.md
 environment.yml
 LLM_USAGE.md
-slides.pdf
 data/
-  raw/                  
-  processed/            
+  raw/                  # downloaded by src/data_sources.py, not committed
+  processed/            # tables written by the notebooks, not committed
+docs/
+  CSC17104_2026_Final_Project.pdf   # project brief
 notebooks/
   01_collection_exploration.ipynb
   02_analysis_q1_q2.ipynb
@@ -19,73 +32,88 @@ notebooks/
   02_analysis_q5.ipynb
   03_ml_question.ipynb  # Q6
 src/
-  cleaning.py
-  features.py
-  stats_utils.py
-  viz.py
-slides/
-  Group17_FinalProject.ppt
+  data_sources.py       # download every raw file
+  cleaning.py           # load + clean the EV table, RowLog for row counts
+  features.py           # distance, utility parsing/types, HHI, auxiliary tables
+  stats_utils.py        # bootstrap CIs, Wilson CI, effect sizes
+  viz.py                # shared plot style and colours
+slides.pdf              # TODO: final presentation
 ```
-
-## Members and ownership
-
-| Member | Student ID | Primary ownership |
-|---|---:|---|
-| Nguyễn Trực Phúc | 24127109 | Data source/Data Card, `src/cleaning.py`; Q1–Q2 |
-| Phạm Tấn Nhật Thịnh | 24127244 | Data quality/EDA numericals, `src/viz.py`; Q3–Q4 |
-| Nguyễn Thanh Toàn | 24127559 | Policy/ML readiness review; Q5 and Q6 (ML) |
 
 ## Datasets
 
-The primary dataset is downloaded from [Electric Vehicle Population Data 2024 on Kaggle](https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data/data), uploaded by Utkarsh Singh (2024 snapshot). The upstream administrative source is the **Washington State Department of Licensing (DOL)** via [Data.WA.gov (`f6w7-q2d2`)](https://data.wa.gov/Transportation/Electric-Vehicle-Population-Data/f6w7-q2d2) and [Data.gov](https://catalog.data.gov/dataset/electric-vehicle-population-data), released under the **Open Data Commons Open Database License (ODbL) v1.0** for public and educational use.
+| Role | File in `data/raw/` | Grain | Source and license |
+|---|---|---|---|
+| Main | `Electric_Vehicle_Population_Data.csv` | One registered BEV/PHEV (177,866 rows × 17 columns) | [Kaggle – utkarshx27, 2024 snapshot](https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data) of the **WA Department of Licensing** release on [data.wa.gov (`f6w7-q2d2`)](https://data.wa.gov/d/f6w7-q2d2). ODbL v1.0 |
+| Auxiliary | `acs2017_county_data.csv`, `acs2017_census_tract_data.csv` | One U.S. county / census tract | U.S. Census Bureau **ACS 2017 5-year** estimates, via [Kaggle – muonneutrino](https://www.kaggle.com/datasets/muonneutrino/us-census-demographic-data). CC0 |
+| Auxiliary | `afdc_fuel_stations_2022.csv` | One alternative-fuel station (U.S. + Canada, July 2022) | U.S. DOE **Alternative Fuels Data Center** (NREL), via [Kaggle – saketpradhan](https://www.kaggle.com/datasets/saketpradhan/electric-and-alternative-fuel-charging-stations). U.S. public domain |
+| Auxiliary | `seer_rural_urban_continuum_codes.pdf` → `wa_county_rucc.csv` | One county | USDA ERS **Rural-Urban Continuum Codes** 2013/2023, as published by [NCI SEER](https://seer.cancer.gov/seerstat/variables/countyattribs/ruralurban.html). U.S. public domain |
 
-| Role | Local file | Observation grain |
-|---|---|---|
-| Main | `data/raw/Electric_Vehicle_Population_Data.csv` | One registered BEV or PHEV per row (177,866 rows, 17 columns) |
-| Auxiliary (for Q1 / D1) | `data/raw/wa_county_demographics.csv` | One Washington county per row (population and median household income from U.S. Census / WA OFM) |
+Key data-quality facts (details in Notebook 01):
 
-Download `Electric_Vehicle_Population_Data.csv` from the Kaggle link above and place it in `data/raw/`. The notebooks read raw files without modifying them. Keep raw CSVs and downloaded archives local; `data/raw/` and `data/processed/` are ignored by Git.
-
-Key data-quality notes documented in Notebook 01:
-- `Electric Range == 0` appears in 91,950 rows (51.7%), primarily reflecting newer BEVs whose battery range has not yet been researched by DOL rather than a true 0-mile range.
-- `Base MSRP == 0` appears in 174,522 rows (98.1%) and is treated as unrecorded/missing rather than a $0 price.
-- `Electric Utility` contains pipe-separated (`|`) multi-utility strings for some registrations; Q2 explicitly tests sensitivity to how these multi-utility records are assigned.
+- `Electric Range == 0` in 91,950 rows (51.7%). These are mostly BEVs from model year 2021 onward whose range DOL has not yet researched, not a real 0-mile range. They are treated as missing.
+- `Base MSRP == 0` in 174,522 rows (98.1%), so MSRP is treated as unrecorded and not used.
+- `Electric Utility` lists **several overlapping service territories** separated by `|` or `||`, for example `PUGET SOUND ENERGY INC||CITY OF TACOMA - (WA)`. The federal wholesaler Bonneville Power Administration appears in many strings. Q5 tests three attribution rules.
+- 389 vehicles are registered outside Washington. They are excluded from the geographic questions.
+- The census tables use **2010** tract boundaries, while the EV table uses **2020** tracts. About 69% of WA vehicles fall in a tract whose ID is unchanged, and every merge reports the unmatched keys.
+- Auxiliary sources come from different years (ACS 2017, stations July 2022, EVs 2024). This timing gap is listed as a limitation.
 
 ### Existing public work
 
-Because this is a widely used public dataset, several public notebooks exist on the [Kaggle Code tab](https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data/code) (16 public notebooks on this mirror) as well as external analyses such as [*The Status of Electric Vehicles in Washington*](https://merjemmm.github.io/WA-EV-Analysis/). Most public notebooks focus on descriptive top-10 bar charts (top makes, top models, raw county counts) or basic range histograms. In contrast, Q1–Q5 in this project normalize adoption by county population/income (D1/D3), control for confounders such as urban/rural status and BEV/PHEV type (D4), quantify uncertainty with bootstrap confidence intervals and effect sizes (D5), and run explicit robustness checks on `Electric Range == 0` and multi-utility strings (D6). Q6 frames a leakage-free, time-split classification task for infrastructure planning rather than a random train/test split. Before submission, the group will verify and list any additional Kaggle notebooks reviewed.
+Public notebooks for this dataset on the [Kaggle Code tab](https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data/code), and analyses such as [*The Status of Electric Vehicles in Washington*](https://merjemmm.github.io/WA-EV-Analysis/), mostly show descriptive top-10 charts (top makes, top counties) and range histograms. Our questions differ in four ways:
 
-## Environment and run order
+- they normalise adoption by population and merge census, charging and rural-urban data (D1, D3);
+- they control for confounders such as model year, income and metro status (D4);
+- they report bootstrap confidence intervals and effect sizes (D5);
+- they test how robust each conclusion is to the `Electric Range == 0` placeholder and to multi-utility strings (D6).
 
-From the repository root, create and activate the declared Conda environment:
-
-```bash
-conda env create -f environment.yml
-conda activate wa-ev-insights
-python -m jupyter lab
-```
-
-Run notebooks in this order so that source checks and preprocessing assumptions are reviewed before analysis:
-
-1. `notebooks/01_collection_exploration.ipynb`
-2. `notebooks/02_analysis_q1_q2.ipynb`
-3. `notebooks/02_analysis_q3_q4.ipynb`
-4. `notebooks/02_analysis_q5.ipynb`
-5. `notebooks/03_ml_question.ipynb` for Q6, after the group reviews its ML design.
-
-The notebooks load CSVs from `data/raw/` and import shared helper functions from `src/` (`cleaning.py`, `features.py`, `stats_utils.py`, `viz.py`). All analysis choices, row-count checks, tables, plots, and interpretations remain visible in the notebooks.
-
-## EDA snapshot and remaining group work
-
-The main file contains **177,866** registered EV rows spanning Model Years **1997–2024**: **139,210** Battery Electric Vehicles (BEVs, 78.3%) and **38,656** Plug-in Hybrid Electric Vehicles (PHEVs, 21.7%). Missingness is low in standard null counts (`Legislative District`: 389 nulls; `Vehicle Location`: 9 nulls; `County`/`City`/`Postal Code`/`Electric Utility`/`2020 Census Tract`: 5 nulls each), but placeholder zeros in `Electric Range` (91,950) and `Base MSRP` (174,522) require explicit handling. The EDA and analysis notebooks report row counts before and after every filter or merge and include uncertainty/robustness checks where required.
+Q6 uses a time-based split with an explicit leakage list instead of a random split. *(TODO: list every Kaggle notebook the group actually read.)*
 
 ## Research questions
 
-| ID | Question | Owner |
-|---|---|---|
-| Q1 | How have the technological composition (BEV vs. PHEV) and Electric Range trends evolved across Model Year generations? | Nguyễn Trực Phúc |
-| Q2 | How do household income and public charging station density affect electric vehicle adoption rates across regions (County / 2020 Census Tract) when controlling for urban-rural classification? | Nguyễn Trực Phúc |
-| Q3 | Does geographic distance to the economic hub of Seattle influence consumer preference between BEVs and PHEVs? | Nguyễn Thanh Toàn |
-| Q4 | How has market share concentration (oligopoly) between Tesla and legacy automakers shifted across model year cycles within Legislative Districts? | Nguyễn Thanh Toàn |
-| Q5 | Do disparities in electric vehicle adoption across Electric Utilities reflect service-area demographics or structural differences between Public Utility Districts (PUDs) and Investor-Owned Utilities (IOUs)? | Phạm Tấn Nhật Thịnh |
-| Q6 | How accurately can geographic location, power utility infrastructure, and regional socioeconomic context predict whether newly registered owners choose a battery electric vehicle (BEV) over a plug-in hybrid electric vehicle (PHEV)? | Phạm Tấn Nhật Thịnh |
+| ID | Question | Owner | Depth criteria |
+|---|---|---|---|
+| Q1 | Across model years 2011–2024, how have the BEV share and the typical electric range of EVs changed, and how much of the range trend comes from **within-maker improvement** rather than from the growing share of Tesla? | Phúc | D2, D4, D5, D6 |
+| Q2 | At county level, are EV registrations per 1,000 residents more strongly associated with **median household income** or with **public charging ports per 10,000 residents**, and do these associations hold **within metro and nonmetro counties** separately? | Phúc | D1, D3, D4, D5, D6 |
+| Q3 | Does the **PHEV share** of registered EVs rise with distance from downtown Seattle, and does the gradient remain after controlling for **model year** and **county income**? | Toàn | D1, D3, D4, D5 |
+| Q4 | Within Washington's 49 legislative districts, how have **Tesla's share** and brand concentration (**HHI**) changed across model-year cycles, and are districts converging towards a more competitive EV market? | Toàn | D2, D3, D4, D5 |
+| Q5 | Do EVs per 1,000 residents and the BEV share differ between areas served by **investor-owned utilities (IOU), public utility districts (PUD), municipal utilities and cooperatives**, after accounting for **income and metro status**? How sensitive is the answer to the rule used to attribute multi-utility records? | Thịnh | D1, D3, D4, D5, D6 |
+| Q6 (ML) | Using only **where** a new EV is registered (location, district, utility type) and the **socio-economic and charging context** of that area, how well can we predict whether it is a **BEV rather than a PHEV**, and which context factors matter most? | Thịnh | Time-based split, ≥ 2 models + baseline, Pipeline, CV, error analysis, permutation importance |
+
+**Q6 design summary.** The users are utilities and state planners who forecast the BEV/PHEV mix of new registrations, which drives demand for fast charging.
+
+- **Train and test split by time:** the model trains on model years ≤ 2021 and is tested once on model years 2022–2024.
+- **Columns excluded to avoid leakage:** Make, Model, Electric Range, Base MSRP, CAFV eligibility, VIN, DOL Vehicle ID. They describe the vehicle itself and almost determine its type.
+- **Metrics:** ROC-AUC and balanced accuracy, because the classes are imbalanced (78% BEV).
+
+## Key findings
+
+*(To be filled in after the analysis.)*
+
+## How to run
+
+```bash
+# 1. Create the environment
+conda env create -f environment.yml
+conda activate wa-ev-insights
+
+# 2. Download all raw data into data/raw/ (needs internet; Kaggle public datasets)
+python -m src.data_sources
+
+# 3. Open JupyterLab and run the notebooks in order
+python -m jupyter lab
+```
+
+Run order:
+
+1. `notebooks/01_collection_exploration.ipynb`: data card, exploration, and writes `data/processed/ev_clean.csv`
+2. `notebooks/02_analysis_q1_q2.ipynb`
+3. `notebooks/02_analysis_q3_q4.ipynb`
+4. `notebooks/02_analysis_q5.ipynb`
+5. `notebooks/03_ml_question.ipynb`
+
+To run everything headless: `jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb`.
+
+## License and attribution
+
+The EV data © Washington State Department of Licensing is used under the ODbL v1.0. Census, AFDC and USDA data are U.S. government works. All LLM assistance is recorded in `LLM_USAGE.md`.
