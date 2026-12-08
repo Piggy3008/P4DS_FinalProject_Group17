@@ -45,18 +45,32 @@ slides.pdf              # TODO: final presentation
 | Role | File in `data/raw/` | Grain | Source and license |
 |---|---|---|---|
 | Main | `Electric_Vehicle_Population_Data.csv` | One registered BEV/PHEV (177,866 rows × 17 columns) | [Kaggle – utkarshx27, 2024 snapshot](https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data) of the **WA Department of Licensing** release on [data.wa.gov (`f6w7-q2d2`)](https://data.wa.gov/d/f6w7-q2d2). ODbL v1.0 |
-| Auxiliary | `acs2017_county_data.csv`, `acs2017_census_tract_data.csv` | One U.S. county / census tract | U.S. Census Bureau **ACS 2017 5-year** estimates, via [Kaggle – muonneutrino](https://www.kaggle.com/datasets/muonneutrino/us-census-demographic-data). CC0 |
+| Auxiliary | `acs2024_5yr_wa_county.json`, `acs2024_5yr_wa_tract.json` | One WA county (39) / 2020 census tract (1,784) | U.S. Census Bureau **American Community Survey 2024 5-year** estimates (2020–2024), retrieved from the [Census Reporter API](https://censusreporter.org/). Tables B01003, B19013, B19301, B17001, B08301, B15003, B25003. U.S. public domain |
 | Auxiliary | `afdc_fuel_stations_2022.csv` | One alternative-fuel station (U.S. + Canada, July 2022) | U.S. DOE **Alternative Fuels Data Center** (NREL), via [Kaggle – saketpradhan](https://www.kaggle.com/datasets/saketpradhan/electric-and-alternative-fuel-charging-stations). U.S. public domain |
-| Auxiliary | `seer_rural_urban_continuum_codes.pdf` → `wa_county_rucc.csv` | One county | USDA ERS **Rural-Urban Continuum Codes** 2013/2023, as published by [NCI SEER](https://seer.cancer.gov/seerstat/variables/countyattribs/ruralurban.html). U.S. public domain |
+| Auxiliary | `seer_rural_urban_continuum_codes.pdf` → `wa_county_rucc.csv` | One county | USDA ERS **Rural-Urban Continuum Codes** 2023 (2013 also kept), as published by [NCI SEER](https://seer.cancer.gov/seerstat/variables/countyattribs/ruralurban.html). U.S. public domain |
 
 Key data-quality facts (details in Notebook 01):
 
-- `Electric Range == 0` in 91,950 rows (51.7%). These are mostly BEVs from model year 2021 onward whose range DOL has not yet researched, not a real 0-mile range. They are treated as missing.
+- `Electric Range == 0` in 91,950 rows (51.7%). These are BEVs whose range DOL has not yet researched (100% of BEVs from model year 2022 on), not a real 0-mile range. They are treated as missing.
 - `Base MSRP == 0` in 174,522 rows (98.1%), so MSRP is treated as unrecorded and not used.
-- `Electric Utility` lists **several overlapping service territories** separated by `|` or `||`, for example `PUGET SOUND ENERGY INC||CITY OF TACOMA - (WA)`. The federal wholesaler Bonneville Power Administration appears in many strings. Q5 tests three attribution rules.
+- `Electric Utility` lists **several overlapping service territories** separated by `|` or `||`, for example `PUGET SOUND ENERGY INC||CITY OF TACOMA - (WA)`. The federal wholesaler Bonneville Power Administration appears in many strings. The field is also wrong in places: 95% of Snohomish County EVs are tagged Puget Sound Energy, although Snohomish PUD supplies the whole county. Q5 compares five attribution rules, including one that corrects these checked errors.
 - 389 vehicles are registered outside Washington. They are excluded from the geographic questions.
-- The census tables use **2010** tract boundaries, while the EV table uses **2020** tracts. About 69% of WA vehicles fall in a tract whose ID is unchanged, and every merge reports the unmatched keys.
-- Auxiliary sources come from different years (ACS 2017, stations July 2022, EVs 2024). This timing gap is listed as a limitation.
+- Two census tracts next to Seattle–Tacoma airport hold 3,280 EVs (up to 491 per 1,000 residents, 29% BEV). These are rental-fleet registrations, not resident adoption, and Q5 sets them aside.
+- The ACS 2024 tables use the same **2020** tract boundaries as the EV table, so **100% of WA vehicles** match a census tract and all 39 counties match.
+- The charging-station export stops in **July 2022**, while the EV snapshot is from 2024. Station density is therefore a slightly older measure of each area's infrastructure. This is listed as a limitation.
+
+### Why auxiliary datasets?
+
+The main file answers **where** EVs are registered and **which kind** they are. It cannot answer **why**, because it has no information about the places themselves. It only counts EVs: it has no population, no income, no charging stations and no urban/rural label. Each auxiliary source fills one specific gap that a question needs:
+
+| Auxiliary source | Gap in the main file | Questions | Why this source |
+|---|---|---|---|
+| **ACS 2024 5-year** (U.S. Census Bureau) | No denominator for an *adoption rate*. King County holds 52% of WA's EVs, but it is also the most populous county. No income, education, housing or commuting data | Q2, Q3, Q5, Q6 | Official survey; covers the same years as the EV snapshot (2020–2024); uses the same 2020 tract IDs, so the join is exact |
+| **AFDC public stations** (U.S. DOE / NREL) | No charging infrastructure at all | Q2, Q6 | The national reference list of public chargers, with location, opening date and port counts |
+| **USDA Rural-Urban Continuum Codes** | No urban/rural classification, needed as a confounder (D4) | Q2, Q5 | Official federal classification, so the group does not invent its own population threshold |
+| **Utility-type table** (built by the team in `src/features.py`) | Only utility names, no ownership type | Q5, Q6 | Rules are written in code (`PUD…` → PUD, `CITY OF…` → Municipal, named IOUs, cooperatives) and can be checked |
+
+Every merge reports row counts before and after and the unmatched keys (Notebook 01, §2.6).
 
 ### Existing public work
 
@@ -67,13 +81,13 @@ Public notebooks for this dataset on the [Kaggle Code tab](https://www.kaggle.co
 - they report bootstrap confidence intervals and effect sizes (D5);
 - they test how robust each conclusion is to the `Electric Range == 0` placeholder and to multi-utility strings (D6).
 
-Q6 uses a time-based split with an explicit leakage list instead of a random split. *(TODO: list every Kaggle notebook the group actually read.)*
+Q6 uses a time-based split with an explicit leakage list instead of a random split. The public work we read is listed under [References](#references) (section B).
 
 ## Research questions
 
 | ID | Question | Owner | Depth criteria |
 |---|---|---|---|
-| Q1 | Across model years 2011–2024, how have the BEV share and the typical electric range of EVs changed, and how much of the range trend comes from **within-maker improvement** rather than from the growing share of Tesla? | Phúc | D2, D4, D5, D6 |
+| Q1 | How has the BEV share of EVs changed across model years 2011–2023, and how has the typical electric range changed over the model years DOL has researched (2011–2021)? How much of the range trend comes from **within-maker improvement** rather than from Tesla's growing share? | Phúc | D2, D4, D5, D6 |
 | Q2 | At county level, are EV registrations per 1,000 residents more strongly associated with **median household income** or with **public charging ports per 10,000 residents**, and do these associations hold **within metro and nonmetro counties** separately? | Phúc | D1, D3, D4, D5, D6 |
 | Q3 | Does the **PHEV share** of registered EVs rise with distance from downtown Seattle, and does the gradient remain after controlling for **model year** and **county income**? | Toàn | D1, D3, D4, D5 |
 | Q4 | Within Washington's 49 legislative districts, how have **Tesla's share** and brand concentration (**HHI**) changed across model-year cycles, and are districts converging towards a more competitive EV market? | Toàn | D2, D3, D4, D5 |
@@ -84,11 +98,24 @@ Q6 uses a time-based split with an explicit leakage list instead of a random spl
 
 - **Train and test split by time:** the model trains on model years ≤ 2021 and is tested once on model years 2022–2024.
 - **Columns excluded to avoid leakage:** Make, Model, Electric Range, Base MSRP, CAFV eligibility, VIN, DOL Vehicle ID. They describe the vehicle itself and almost determine its type.
-- **Metrics:** ROC-AUC and balanced accuracy, because the classes are imbalanced (78% BEV).
+- **Cross-validation:** expanding-window folds on whole model years (validate on 2018, 2019, 2020, 2021), training set only.
+- **Models:** majority-class baseline, logistic regression and histogram gradient boosting, each in one scikit-learn `Pipeline`.
+- **Metrics:** ROC-AUC and balanced accuracy, because the classes are imbalanced (73% BEV in train, 83% in test).
 
 ## Key findings
 
-*(To be filled in after the analysis.)*
+*(Q1–Q4 to be filled in after the analysis.)*
+
+- **Q5.** Raw adoption differs a lot by utility ownership type: municipal areas (Seattle, Tacoma) have a median of 25 EVs per 1,000 residents, IOU areas 15, PUD areas 13 and cooperative areas 11. Most of this gap goes with income and education. IOU tracts with the same income and metro status are the comparison:
+  - PUD areas have 14% fewer EVs per resident (rate ratio 0.86 [0.80, 0.92]).
+  - Cooperative areas have 19% fewer (0.81 [0.71, 0.91]).
+  - Municipal areas have 9% more (1.09 [1.01, 1.18]).
+  - Doubling income goes with 3.2× as many EVs per resident.
+  - Once education is also held fixed, the PUD gap disappears and municipal areas fall below IOU areas.
+
+  The BEV share is almost the same everywhere (77.8–80.0% after standardising for income, metro status and model year). The answer is very sensitive to how the multi-utility field is parsed: the rule decides whether 63% or 52% of EVs count as IOU customers and changes the effect size four-fold. Only "PUD and cooperative areas adopt less than comparable IOU areas" holds under every rule.
+
+- **Q6.** Place and area context predict BEV vs PHEV only slightly better than chance: test ROC-AUC 0.58 for the model chosen on CV (logistic regression; gradient boosting 0.63), against 0.50 for the baseline. Even a perfect tract-level predictor would reach only 0.70. Education and income matter most; public charging density and utility type add nothing. Most errors are PHEV SUVs (Jeep Wrangler 4xe, BMW X5, RAV4 Prime) bought in the same areas as BEVs, so the mix is driven by the vehicle market more than by place.
 
 ## How to run
 
@@ -113,6 +140,52 @@ Run order:
 5. `notebooks/03_ml_question.ipynb`
 
 To run everything headless: `jupyter nbconvert --to notebook --execute --inplace notebooks/*.ipynb`.
+
+## References
+
+### A. Data sources
+
+1. Washington State Department of Licensing (2024). *Electric Vehicle Population Data* [dataset]. data.wa.gov, `f6w7-q2d2`. https://data.wa.gov/d/f6w7-q2d2 (catalog entry: https://catalog.data.gov/dataset/electric-vehicle-population-data). Licensed under ODbL v1.0.
+2. utkarshx27 (2024). *Electric Vehicle Population Data 2024*, version 2 (5 April 2024) [Kaggle dataset]. https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data
+3. U.S. Census Bureau (2025). *American Community Survey 2020–2024 5-year estimates*, tables B01003, B19013, B19301, B17001, B08301, B15003, B25003. Retrieved through the Census Reporter API (release `acs2024_5yr`). https://censusreporter.org/
+4. U.S. Census Bureau. *What are the population thresholds for the American Community Survey?* https://www.census.gov/help/topics/faq.what-are-the-population-thresholds-for-the-acs.html
+5. U.S. Department of Energy, Alternative Fuels Data Center / National Renewable Energy Laboratory (2022). *Alternative fuel stations*, July 2022 export, via the Kaggle mirror by saketpradhan. https://www.kaggle.com/datasets/saketpradhan/electric-and-alternative-fuel-charging-stations
+6. USDA Economic Research Service (2024). *Rural-Urban Continuum Codes, 2023*. https://www.ers.usda.gov/data-products/rural-urban-continuum-codes/documentation ; WA codes taken from the National Cancer Institute SEER table (1974–2023): https://seer.cancer.gov/seerstat/variables/countyattribs/ruralurban.html
+7. Open Data Commons. *Open Database License (ODbL) v1.0*. http://opendatacommons.org/licenses/odbl/1.0/
+
+### B. Existing work on this dataset
+
+8. Kaggle notebooks for the dataset (Code tab): https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data/code
+9. *The Status of Electric Vehicles in Washington*. https://merjemmm.github.io/WA-EV-Analysis/
+10. *(TODO, whole group: add each Kaggle notebook or analysis the group actually read, as "Author (year). Title. URL", with one line on what we took from it or how our work differs.)*
+
+### C. Domain sources used to check the data
+
+11. Snohomish County PUD. *Quick facts* (service area: all of Snohomish County and Camano Island). https://www.snopud.com/quickfacts (used in Q5 to check the `Electric Utility` labels).
+12. Tacoma Public Utilities. *About Tacoma Power* (service area and service area map). https://www.mytpu.org/about-tpu/services/power/about-tacoma-power/ (used in Q5).
+
+### D. Methods
+
+13. Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. *Journal of the American Statistical Association*, 47(260), 583–621.
+14. Tomczak, M., & Tomczak, E. (2014). The need to report effect size estimates revisited: An overview of some recommended measures of effect size. *Trends in Sport Sciences*, 1(21), 19–25. (ε² for Kruskal–Wallis)
+15. Efron, B., & Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall/CRC.
+16. Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, 22(158), 209–212.
+17. Hernán, M. A., & Robins, J. M. (2020). *Causal Inference: What If*. Chapman & Hall/CRC. (standardisation / g-computation, used for the adjusted BEV share in Q5)
+18. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32. (origin of permutation importance, used in Q6)
+19. *(TODO, Phúc and Toàn: add the methods used in Q1–Q4, e.g. the HHI definition used in Q4.)*
+
+### E. Software
+
+20. Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
+21. McKinney, W. (2010). Data structures for statistical computing in Python. *Proceedings of the 9th Python in Science Conference*, 56–61. (pandas)
+22. Virtanen, P., et al. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. *Nature Methods*, 17, 261–272.
+23. Harris, C. R., et al. (2020). Array programming with NumPy. *Nature*, 585, 357–362.
+24. Hunter, J. D. (2007). Matplotlib: A 2D graphics environment. *Computing in Science & Engineering*, 9(3), 90–95.
+
+### F. Course materials and AI assistance
+
+25. CSC17104 Programming for Data Science, *Final Project* brief (2026), `docs/CSC17104_2026_Final_Project.pdf`, and the lecturer's *Final Project* slides.
+26. LLM assistance: every use is recorded, with the prompt purpose and what was checked, in [`LLM_USAGE.md`](LLM_USAGE.md).
 
 ## License and attribution
 

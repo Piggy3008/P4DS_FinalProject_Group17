@@ -13,9 +13,11 @@ Sources
 1. Main dataset - Washington State EV Population Data (2024 Kaggle snapshot of
    the WA Department of Licensing release), ODbL v1.0.
    https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data
-2. U.S. Census ACS 2017 5-year estimates at county and census-tract level
-   (population, median household income, commuting...), CC0.
-   https://www.kaggle.com/datasets/muonneutrino/us-census-demographic-data
+2. U.S. Census Bureau American Community Survey (ACS) 2024 5-year estimates
+   (2020-2024) for every Washington county and 2020 census tract, retrieved
+   from the Census Reporter API (an open-source front end to official Census
+   tables). Census data are U.S. public domain.
+   https://censusreporter.org  -  tables listed in ``ACS_TABLES`` below.
 3. Alternative Fuel Data Center (AFDC, U.S. DOE / NREL) station locations,
    export of July 2022, public domain (U.S. government work).
    https://www.kaggle.com/datasets/saketpradhan/electric-and-alternative-fuel-charging-stations
@@ -26,8 +28,10 @@ Sources
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -35,11 +39,26 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data" / "raw"
 
 EV_FILE = RAW_DIR / "Electric_Vehicle_Population_Data.csv"
-ACS_COUNTY_FILE = RAW_DIR / "acs2017_county_data.csv"
-ACS_TRACT_FILE = RAW_DIR / "acs2017_census_tract_data.csv"
+ACS_COUNTY_FILE = RAW_DIR / "acs2024_5yr_wa_county.json"
+ACS_TRACT_FILE = RAW_DIR / "acs2024_5yr_wa_tract.json"
 STATIONS_FILE = RAW_DIR / "afdc_fuel_stations_2022.csv"
 RUCC_PDF_FILE = RAW_DIR / "seer_rural_urban_continuum_codes.pdf"
 RUCC_WA_FILE = RAW_DIR / "wa_county_rucc.csv"
+
+# ACS release pinned for reproducibility ("latest" would change over time).
+ACS_RELEASE = "acs2024_5yr"
+ACS_TABLES = {
+    "B01003": "Total population",
+    "B19013": "Median household income (2024 dollars)",
+    "B19301": "Per capita income (2024 dollars)",
+    "B17001": "Poverty status in the past 12 months",
+    "B08301": "Means of transportation to work",
+    "B15003": "Educational attainment, population 25+",
+    "B25003": "Housing tenure (owner / renter occupied)",
+}
+# Census Reporter geography codes: 050 = county, 140 = census tract,
+# 04000US53 = the state of Washington.
+ACS_GEOGRAPHIES = {ACS_COUNTY_FILE: "050|04000US53", ACS_TRACT_FILE: "140|04000US53"}
 
 RUCC_PDF_URL = (
     "https://seer.cancer.gov/seerstat/variables/countyattribs/"
@@ -67,6 +86,24 @@ def _download(url: str, target: Path) -> None:
     with urllib.request.urlopen(request, timeout=120) as response:
         target.write_bytes(response.read())
     print(f"[ok]   {target.name} <- {url}")
+
+
+def download_acs(target: Path, geo_ids: str) -> None:
+    """Save the Census Reporter JSON response for all WA counties or tracts."""
+    if target.exists():
+        print(f"[skip] {target.name} already exists")
+        return
+    url = (f"https://api.censusreporter.org/1.0/data/show/{ACS_RELEASE}"
+           f"?table_ids={','.join(ACS_TABLES)}&geo_ids={urllib.parse.quote(geo_ids)}")
+    # The API rejects browser-like and empty user agents; use a plain client name.
+    request = urllib.request.Request(url, headers={"User-Agent": "python-data-download/1.0"})
+    with urllib.request.urlopen(request, timeout=300) as response:
+        payload = json.loads(response.read())
+    if "error" in payload:
+        raise RuntimeError(payload["error"])
+    target.write_text(json.dumps(payload), encoding="utf-8")
+    print(f"[ok]   {target.name}: {len(payload['data'])} geographies "
+          f"({payload['release']['name']})")
 
 
 def extract_wa_rucc(pdf_path: Path = RUCC_PDF_FILE,
@@ -110,10 +147,8 @@ def download_all() -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     _kaggle_copy("utkarshx27/electric-vehicle-population-data",
                  "Electric_Vehicle_Population_Data.csv", EV_FILE)
-    _kaggle_copy("muonneutrino/us-census-demographic-data",
-                 "acs2017_county_data.csv", ACS_COUNTY_FILE)
-    _kaggle_copy("muonneutrino/us-census-demographic-data",
-                 "acs2017_census_tract_data.csv", ACS_TRACT_FILE)
+    for target, geo_ids in ACS_GEOGRAPHIES.items():
+        download_acs(target, geo_ids)
     _kaggle_copy("saketpradhan/electric-and-alternative-fuel-charging-stations",
                  "Electric and Alternative Fuel Charging Stations.csv",
                  STATIONS_FILE)

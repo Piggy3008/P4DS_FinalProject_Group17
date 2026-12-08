@@ -71,13 +71,14 @@ def set_style() -> None:
 def finish(ax, title: str, xlabel: str, ylabel: str,
            subtitle: str | None = None, legend: bool | None = None) -> None:
     """Set title, axis labels (with units) and an optional subtitle/legend."""
-    ax.set_title(title)
+    # Leave room above the axes for the subtitle (set_position on the title is
+    # overridden by Matplotlib's automatic title placement, so use pad instead).
+    ax.set_title(title, pad=20 if subtitle else 6)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     if subtitle:
         ax.text(0, 1.01, subtitle, transform=ax.transAxes, fontsize=9,
                 color=TEXT_MUTED, va="bottom")
-        ax.title.set_position((0, 1.08))
     handles, _ = ax.get_legend_handles_labels()
     if legend or (legend is None and len(handles) > 1):
         ax.legend()

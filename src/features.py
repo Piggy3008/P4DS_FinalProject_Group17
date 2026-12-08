@@ -7,12 +7,13 @@ Contents
   retail utility by ownership type (Q5, Q6).
 * Market structure: Tesla / legacy / new-entrant groups and the
   Herfindahl-Hirschman Index (Q4).
-* Auxiliary data: ACS 2017 county and tract tables, public charging stations
+* Auxiliary data: ACS 2024 5-year county and tract tables, public charging stations
   (AFDC 2022) and USDA rural-urban codes (Q2, Q5, Q6).
 """
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -181,34 +182,86 @@ def model_year_cycle(year) -> str | float:
 # ---------------------------------------------------------------------------
 # Auxiliary tables (Q2, Q5, Q6)
 # ---------------------------------------------------------------------------
-ACS_COLUMNS = {"TotalPop": "population", "Income": "median_hh_income",
-               "IncomePerCap": "income_per_capita", "Poverty": "poverty_pct",
-               "Transit": "transit_pct", "WorkAtHome": "work_at_home_pct",
-               "Drive": "drive_pct"}
+def _share(numerator, denominator):
+    """100 * numerator / denominator, NaN when the denominator is 0."""
+    denominator = denominator.replace(0, np.nan)
+    return 100 * numerator / denominator
 
 
-def load_acs_county(path: Path | str = RAW_DIR / "acs2017_county_data.csv") -> pd.DataFrame:
-    """ACS 2017 5-year county table for Washington (39 rows)."""
-    acs = pd.read_csv(path)
-    wa = acs[acs["State"] == "Washington"].copy()
-    wa["county"] = wa["County"].str.replace(" County", "", regex=False)
-    wa["county_fips"] = wa["CountyId"].astype(str).str.zfill(5)
-    return wa[["county_fips", "county", *ACS_COLUMNS]].rename(columns=ACS_COLUMNS)
+def _read_acs(path: Path | str) -> pd.DataFrame:
+    """Turn a Census Reporter JSON file into one row per geography.
+
+    Raw ACS cells are named by table + line, e.g. ``B19013001``. Derived
+    columns (percentages) are computed here so every notebook uses the same
+    definitions:
+
+    * population          B01003 line 1
+    * median_hh_income    B19013 line 1 (2024 dollars) and its margin of error
+    * income_per_capita   B19301 line 1
+    * poverty_pct         B17001 below poverty (line 2) / total (line 1)
+    * drive_alone_pct     B08301 drove alone (3) / workers (1)
+    * transit_pct         B08301 public transportation (10) / workers (1)
+    * work_at_home_pct    B08301 worked from home (21) / workers (1)
+    * bachelor_plus_pct   B15003 bachelor's, master's, professional, doctorate
+                          (22-25) / population 25+ (1)
+    * owner_occupied_pct  B25003 owner-occupied (2) / occupied housing units (1)
+    """
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    rows = []
+    for geo_id, tables in payload["data"].items():
+        row = {"geo_id": geo_id, "name": payload["geography"][geo_id]["name"]}
+        for table in tables.values():
+            row.update(table["estimate"])
+        row["median_hh_income_moe"] = tables["B19013"]["error"]["B19013001"]
+        rows.append(row)
+    raw = pd.DataFrame(rows)
+
+    out = pd.DataFrame({
+        "geo_id": raw["geo_id"],
+        "name": raw["name"],
+        "fips": raw["geo_id"].str.split("US").str[1],
+        "population": raw["B01003001"],
+        "median_hh_income": raw["B19013001"],
+        "median_hh_income_moe": raw["median_hh_income_moe"],
+        "income_per_capita": raw["B19301001"],
+        "poverty_pct": _share(raw["B17001002"], raw["B17001001"]),
+        "drive_alone_pct": _share(raw["B08301003"], raw["B08301001"]),
+        "transit_pct": _share(raw["B08301010"], raw["B08301001"]),
+        "work_at_home_pct": _share(raw["B08301021"], raw["B08301001"]),
+        "bachelor_plus_pct": _share(raw[["B15003022", "B15003023", "B15003024",
+                                         "B15003025"]].sum(axis=1), raw["B15003001"]),
+        "owner_occupied_pct": _share(raw["B25003002"], raw["B25003001"]),
+    })
+    out.attrs["release"] = payload["release"]["name"]
+    return out
 
 
-def load_acs_tract(path: Path | str = RAW_DIR / "acs2017_census_tract_data.csv") -> pd.DataFrame:
-    """ACS 2017 5-year tract table for Washington (2010 tract boundaries)."""
-    acs = pd.read_csv(path)
-    wa = acs[acs["State"] == "Washington"].copy()
-    wa["census_tract"] = wa["TractId"].astype(str).str.zfill(11)
-    wa["county"] = wa["County"].str.replace(" County", "", regex=False)
-    return wa[["census_tract", "county", *ACS_COLUMNS]].rename(columns=ACS_COLUMNS)
+ACS_VALUE_COLUMNS = ["population", "median_hh_income", "median_hh_income_moe",
+                     "income_per_capita", "poverty_pct", "drive_alone_pct",
+                     "transit_pct", "work_at_home_pct", "bachelor_plus_pct",
+                     "owner_occupied_pct"]
+
+
+def load_acs_county(path: Path | str = RAW_DIR / "acs2024_5yr_wa_county.json") -> pd.DataFrame:
+    """ACS 2024 5-year (2020-2024) table for the 39 Washington counties."""
+    acs = _read_acs(path)
+    acs["county"] = acs["name"].str.replace(r" County, WA$", "", regex=True)
+    acs = acs.rename(columns={"fips": "county_fips"})
+    return acs[["county_fips", "county", *ACS_VALUE_COLUMNS]]
+
+
+def load_acs_tract(path: Path | str = RAW_DIR / "acs2024_5yr_wa_tract.json") -> pd.DataFrame:
+    """ACS 2024 5-year table for Washington census tracts (2020 boundaries)."""
+    acs = _read_acs(path)
+    acs = acs.rename(columns={"fips": "census_tract"})
+    acs["county_fips"] = acs["census_tract"].str[:5]
+    return acs[["census_tract", "county_fips", *ACS_VALUE_COLUMNS]]
 
 
 def load_rucc(path: Path | str = RAW_DIR / "wa_county_rucc.csv") -> pd.DataFrame:
     """USDA rural-urban continuum codes; codes 1-3 are metropolitan."""
     rucc = pd.read_csv(path, dtype={"county_fips": str})
-    rucc["metro"] = np.where(rucc["rucc_2013"] <= 3, "Metro", "Nonmetro")
+    rucc["metro"] = np.where(rucc["rucc_2023"] <= 3, "Metro", "Nonmetro")
     return rucc.rename(columns={"County": "county"})
 
 
