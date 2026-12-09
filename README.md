@@ -104,9 +104,11 @@ Q6 uses a time-based split with an explicit leakage list instead of a random spl
 
 ## Key findings
 
-*(Q1, Q2 and Q4 to be filled in after the analysis.)*
+*(Q1 and Q2 to be filled in after the analysis.)*
 
 - **Q3.** PHEVs account for 19.6% of EV registrations within 50 km of downtown Seattle and 27.2% at 50 km or more. After adjusting for model year and county income, PHEV odds are 4.4% higher per additional 50 km (odds ratio 1.044, 95% county-clustered CI 1.014–1.075). Excluding two fleet-heavy tracts near the airport gives a similar odds ratio of 1.039 (1.004–1.076).
+
+- **Q4.** Across Washington's 49 legislative districts, median Tesla share among plug-in EVs rose from 13.0% for model years 2011–2014 to 50.0% for 2018–2020, then fell to 43.5% for 2023. From 2011–2014 to 2023, median HHI moved from 2,317 to 2,219 (paired Wilcoxon p = 0.496) and its IQR widened from 269 to 916 points. Among BEVs, median HHI fell from 4,725 to 2,904 and fell in 43 of 49 paired districts. The 2024 model-year data are shown separately.
 
 - **Q5.** Raw adoption differs a lot by utility ownership type: municipal areas (Seattle, Tacoma) have a median of 25 EVs per 1,000 residents, IOU areas 15, PUD areas 13 and cooperative areas 11. Most of this gap goes with income and education. IOU tracts with the same income and metro status are the comparison:
   - PUD areas have 14% fewer EVs per resident (rate ratio 0.86 [0.80, 0.92]).
@@ -174,7 +176,7 @@ To run everything headless: `jupyter nbconvert --to notebook --execute --inplace
 16. Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, 22(158), 209–212.
 17. Hernán, M. A., & Robins, J. M. (2020). *Causal Inference: What If*. Chapman & Hall/CRC. (standardisation / g-computation, used for the adjusted BEV share in Q5)
 18. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32. (origin of permutation importance, used in Q6)
-19. *(TODO, Phúc and Toàn: add the methods used in Q1–Q4, e.g. the HHI definition used in Q4.)*
+19. Q4 concentration metric. HHI is the sum of the squared percentage shares of each make within a district and model-year cycle, on a scale of 0 to 10,000. See `src/features.py`.
 
 ### E. Software
 
