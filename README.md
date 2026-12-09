@@ -104,7 +104,9 @@ Q6 uses a time-based split with an explicit leakage list instead of a random spl
 
 ## Key findings
 
-*(Q1–Q4 to be filled in after the analysis.)*
+*(Q1, Q2 and Q4 to be filled in after the analysis.)*
+
+- **Q3.** PHEVs account for 19.6% of EV registrations within 50 km of downtown Seattle and 27.2% at 50 km or more. After adjusting for model year and county income, PHEV odds are 4.4% higher per additional 50 km (odds ratio 1.044, 95% county-clustered CI 1.014–1.075). Excluding two fleet-heavy tracts near the airport gives a similar odds ratio of 1.039 (1.004–1.076).
 
 - **Q5.** Raw adoption differs a lot by utility ownership type: municipal areas (Seattle, Tacoma) have a median of 25 EVs per 1,000 residents, IOU areas 15, PUD areas 13 and cooperative areas 11. Most of this gap goes with income and education. IOU tracts with the same income and metro status are the comparison:
   - PUD areas have 14% fewer EVs per resident (rate ratio 0.86 [0.80, 0.92]).
