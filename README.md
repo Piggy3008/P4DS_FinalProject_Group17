@@ -104,7 +104,21 @@ Q6 uses a time-based split with an explicit leakage list instead of a random spl
 
 ## Key findings
 
-*(Q1–Q4 to be filled in after the analysis.)*
+- **Q1.** 
+  - BEV share shifted from a volatile 47–90% in early model years (2011–2017) to a steady 80–88% from 2019–2023 (rising from 69.5% in 2018 to 87.5% in 2023 alongside Tesla's Model 3/Y surge). 
+  - Over the years DOL researched, typical BEV range quadrupled from a median of 73 miles in 2011 to 291 miles in 2020, while PHEV range stayed flat at 19–38 miles. The apparent drop to 222 miles in 2021 is only a reporting cutoff—DOL stopped recording range for 96.3% of 2021 BEVs and 100% from 2022 on.
+  - Between 2012 and 2020, within-maker improvement drove 59.3%, while Tesla's growing share accounted for the remaining 40.7%; non-Tesla BEV median range climbed from 73 to 258 miles, while Tesla moved from 265 to 291 miles.
+
+- **Q2.** At the county level (n = 39), EVs per 1,000 residents are much more strongly associated with median household income (Spearman ρ = 0.69 [0.49, 0.82], p < 0.001) than with public charging ports per 10,000 residents (ρ = 0.49 [0.19, 0.74], p = 0.001).
+  - Within metro counties (n = 19): Both are positive, but income is stronger (ρ = 0.89 [0.68, 0.97] vs. ρ = 0.66 [0.25, 0.87] for ports).
+  - Within nonmetro counties (n = 20): Income still tracks adoption (ρ = 0.52 [0.09, 0.78], p = 0.020), while charging density weakens and is no longer statistically significant (ρ = 0.34 [-0.21, 0.77], p = 0.148).
+  - Controlling for metro status via partial correlation keeps the same gap (income ρ = 0.74, ports ρ = 0.51).
+
+  The result holds across all robustness checks: excluding King County barely changes either correlation (income ρ = 0.67, ports ρ = 0.47), restricting to pre-2022 stations leaves the port correlation unchanged (ρ = 0.49), and replicating across 1,766 census tracts confirms the strong income link (ρ = 0.74 [0.71, 0.77], p < 0.001).
+
+- **Q3.** PHEVs account for 19.6% of EV registrations within 50 km of downtown Seattle and 27.2% at 50 km or more. After adjusting for model year and county income, PHEV odds are 4.4% higher per additional 50 km (odds ratio 1.044, 95% county-clustered CI 1.014–1.075). Excluding two fleet-heavy tracts near the airport gives a similar odds ratio of 1.039 (1.004–1.076).
+
+- **Q4.** Across Washington's 49 legislative districts, median Tesla share among plug-in EVs rose from 13.0% for model years 2011–2014 to 50.0% for 2018–2020, then fell to 43.5% for 2023. From 2011–2014 to 2023, median HHI moved from 2,317 to 2,219 (paired Wilcoxon p = 0.496) and its IQR widened from 269 to 916 points. Among BEVs, median HHI fell from 4,725 to 2,904 and fell in 43 of 49 paired districts. The 2024 model-year data are shown separately.
 
 - **Q5.** Raw adoption differs a lot by utility ownership type: municipal areas (Seattle, Tacoma) have a median of 25 EVs per 1,000 residents, IOU areas 15, PUD areas 13 and cooperative areas 11. Most of this gap goes with income and education. IOU tracts with the same income and metro status are the comparison:
   - PUD areas have 14% fewer EVs per resident (rate ratio 0.86 [0.80, 0.92]).
