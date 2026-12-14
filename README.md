@@ -186,7 +186,7 @@ To run everything headless: `jupyter nbconvert --to notebook --execute --inplace
 16. Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, 22(158), 209–212.
 17. Hernán, M. A., & Robins, J. M. (2020). *Causal Inference: What If*. Chapman & Hall/CRC. (standardisation / g-computation, used for the adjusted BEV share in Q5)
 18. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32. (origin of permutation importance, used in Q6)
-19. *(TODO, Phúc and Toàn: add the methods used in Q1–Q4, e.g. the HHI definition used in Q4.)*
+19. Q4 concentration metric. HHI is the sum of the squared percentage shares of each make within a district and model-year cycle, on a scale of 0 to 10,000. See `src/features.py`.
 
 ### E. Software
 
