@@ -10,7 +10,18 @@ We study the **Washington State Electric Vehicle Population** dataset. The proje
 | Nguyễn Thanh Toàn | 24127559 | Q3, Q4 | Auxiliary data and merges, `src/features.py` |
 | Phạm Tấn Nhật Thịnh | 24127244 | Q5, Q6 (ML) | Data quality and EDA (Notebook 01 §2–3), `src/data_sources.py`, `src/stats_utils.py`, `src/viz.py` |
 
-Task board: *(TODO: add the Google Sheets / Trello link)*
+**Task breakdown.** Each member owns the questions, notebook sections and `src/` modules listed above, and writes the analysis, figures and conclusions for their own questions. Shared phases were split as follows:
+
+| Phase | Work | Owner |
+|---|---|---|
+| Data collection | Choice of dataset, data card (source, license, collection method, motivation) | Phúc |
+| Auxiliary data | Census, charging-station and rural-urban sources, merge keys and merge checks | Toàn, Thịnh |
+| Exploration | Data-quality checks, EDA, summary and preprocessing plan (Notebook 01 §2–3) | Thịnh |
+| Analysis | Q1–Q2 / Q3–Q4 / Q5–Q6 | Phúc / Toàn / Thịnh |
+| Review | Each pull request into `main` is reviewed by another member | All |
+| Presentation | Slides for one's own questions; summary slide together | All |
+
+Progress is tracked through the GitHub pull requests of this repository.
 
 Each member works on their own branch (`phuc/…`, `toan/…`, `thinh/…`) and merges into `main` through a pull request after a group review.
 
@@ -37,7 +48,8 @@ src/
   features.py           # distance, utility parsing/types, HHI, auxiliary tables
   stats_utils.py        # bootstrap CIs, Wilson CI, effect sizes
   viz.py                # shared plot style and colours
-slides.pdf              # TODO: final presentation
+figures/                # PNG figures saved by the notebooks
+slides.pdf              # final presentation
 ```
 
 ## Datasets
@@ -127,9 +139,93 @@ Q6 uses a time-based split with an explicit leakage list instead of a random spl
   - Doubling income goes with 3.2× as many EVs per resident.
   - Once education is also held fixed, the PUD gap disappears and municipal areas fall below IOU areas.
 
-  The BEV share is almost the same everywhere (77.8–80.0% after standardising for income, metro status and model year). The answer is very sensitive to how the multi-utility field is parsed: the rule decides whether 63% or 52% of EVs count as IOU customers and changes the effect size four-fold. Only "PUD and cooperative areas adopt less than comparable IOU areas" holds under every rule.
+  The BEV share is almost the same everywhere (77.8–80.0% after standardising for income, metro status and model year). The answer is very sensitive to how the multi-utility field is parsed: the rule decides whether 63% or 52% of EVs count as IOU customers and changes the effect size (Kruskal–Wallis ε²) four-fold, from 0.05 to 0.22. Only "PUD areas adopt less than comparable IOU areas" holds under every rule; the cooperative gap holds under three of the five rules (all five once education is added).
 
 - **Q6.** Place and area context predict BEV vs PHEV only slightly better than chance: test ROC-AUC 0.58 for the model chosen on CV (logistic regression; gradient boosting 0.63), against 0.50 for the baseline. Even a perfect tract-level predictor would reach only 0.70. Education and income matter most; public charging density and utility type add nothing. Most errors are PHEV SUVs (Jeep Wrangler 4xe, BMW X5, RAV4 Prime) bought in the same areas as BEVs, so the mix is driven by the vehicle market more than by place.
+
+## Summary and reflection
+
+### Most important insights
+
+1. **Who lives in a place matters more than what is built there.** Income and education are the strongest correlates of EV adoption in every question that measures them: at county level income tracks EVs per resident more closely than public charging ports do (Q2); doubling tract income goes with 3.2× as many EVs per resident (Q5); and education and income lead the permutation importance in Q6, while charging density and utility type add nothing. More public chargers alone are unlikely to close the adoption gap between areas.
+2. **Where an EV is registered says little about which kind it is.** The BEV share hardly differs between utility types (77.8–80.0% after standardising, Q5) and rises only slowly with distance from Seattle (PHEV odds +4.4% per 50 km after adjustment, Q3). Place-only features predict BEV vs PHEV barely better than chance (test ROC-AUC 0.58, ceiling about 0.70, Q6). This does not depend on using ACS 2024, which a planner at the start of 2022 could not have had: with the ACS 2011–2015, 2015–2019 or 2016–2020 releases, the model chosen on CV is still logistic regression and its test AUC stays at 0.577–0.581 (`experiments/README.md`).
+3. **The EV market changed more than the places did.** Tesla took about half of each district's registrations by 2018–2020 before falling back (Q4); the BEV share jumped to 80–88% once the Model 3 arrived (Q1); and 41% of the 2012–2020 gain in BEV range came from Tesla's growing share rather than from better batteries (Q1). The Q6 test error is driven by new PHEV SUVs, not by places.
+4. **Data handling choices can change a conclusion.** The `Electric Range == 0` placeholder creates a fake fall in 2021 BEV range (Q1), and the rule used to read the multi-utility field decides whether 63% or 52% of EVs count as IOU customers and changes the Q5 effect size (ε²) four-fold, from 0.05 to 0.22. Every question therefore reports at least one robustness check, and we only state the conclusions that survive them.
+
+**Most surprising finding.** We expected charging infrastructure and utility type to explain much of the BEV/PHEV mix. They explain almost nothing once income and education are known: a model that knows everything about a vehicle's location still cannot tell a BEV from a PHEV much better than a coin flip, because both are bought side by side in the same neighbourhoods.
+
+### Limitations
+
+- **Data.** The file is a stock of vehicles registered in April 2024, not a record of new sales, so older model years are under-represented (scrapped or moved vehicles) and model year 2024 is partial. `Electric Range` is unresearched for most BEVs from 2021 on and `Base MSRP` is almost always 0. `Electric Utility` lists overlapping service territories and is wrong in at least two checked places. Locations are ZIP centroids, and the charging-station export stops in July 2022.
+- **Methods.** All results are associations from cross-sectional data, not causal effects. Area-level income and education describe neighbourhoods, not individual buyers (ecological fallacy). County-level tests rest on only 39 counties, and confidence intervals that resample vehicles in Q6 are somewhat too narrow because vehicles in the same tract share their features.
+- **Scope.** Only Washington State and only plug-in vehicles: we cannot compare EV owners with buyers of petrol cars, and we have no data on home charging, prices or dealer supply.
+
+### Future work
+
+- Use the current data.wa.gov release and earlier snapshots to follow registrations over time (new registrations per year) instead of one stock snapshot.
+- Add home-charging proxies (share of single-family, owner-occupied homes), vehicle prices, and the number of BEV and PHEV models on sale each year, which Q6 suggests drive the mix.
+- Obtain an authoritative utility service-area map to replace the `Electric Utility` field in Q5.
+- Use rural-urban commuting area (RUCA) codes at tract level, a tract-cluster bootstrap for Q6, and spatial models that allow for neighbouring areas.
+
+### Individual reflection
+
+**Nguyễn Trực Phúc (Q1, Q2).**
+- *Difficulties and how I handled them.*
+  - **The `Electric Range == 0` break.** `Electric Range` suddenly drops to zero for recent model years, and I had to keep this from distorting the trend. I checked the missing share by model year and vehicle type, then ran three robustness treatments side by side (`drop_zeros`, `my_le_2020`, `carry_forward`).
+  - **Tesla versus better batteries.** I needed a way to separate the effect of Tesla selling well from the effect of every maker's batteries improving. I used a Kitagawa decomposition over 2012–2020, the period with enough researched range data.
+- *What I learned.*
+  - Find out why data are missing before plotting. A raw median would have suggested that EV range fell in 2021, when the real cause was the missing `Electric Range` values.
+  - Control for confounders before drawing a conclusion or suggesting a policy. Then test the result by removing outliers and checking it at a finer level. For example, I dropped King County and repeated the analysis at tract level to see whether the overall pattern changed.
+  - Working as a team, helping each other and using GitHub.
+- *Limitations.*
+  - **Missing range data.** 96.3% of 2021 BEVs and 100% of 2022–2023 BEVs have `Electric Range = 0`. Carrying values forward from earlier years cannot work for models first launched in 2022–2023.
+  - **Charging-station data.** The AFDC data stop in July 2022, almost two years before the EV snapshot. In addition, 27 Washington stations (68 ports) could not be mapped to a county through their ZIP code.
+  - **Washington only.** The results are tied to the state's particular conditions: cheap hydropower, its own incentive policies, and population concentrated around Seattle. They may not carry over to other US states.
+- *Future work.*
+  - Join EPA FuelEconomy.gov specifications by make, model and model year to recover the real range of BEVs from 2021 onwards.
+  - Update the AFDC station data to 2024–2025.
+  - Use time-series analysis to test whether new chargers near where people live actually lead nearby residents to buy EVs.
+- *LLM use.*
+  - I used Gemini to work out how to handle the `Electric Range == 0` values: checking the missing share by year and vehicle type, and running the three robustness treatments.
+  - I also used Gemini to implement the Kitagawa decomposition and the bootstrap confidence intervals for Spearman's ρ.
+  - I re-ran the whole notebook myself and checked the numbers against `scipy.stats`. A review with Gemini caught a labelling error in Q1.2.3, where a mean had been called a median.
+  - Details are in `LLM_USAGE.md`.
+
+**Nguyễn Thanh Toàn (Q3, Q4).**
+- *Approach.*
+  - **Q3.** I computed each vehicle's distance to downtown Seattle from its registered coordinates and joined county median household income (ACS 2024) by county code. I then compared the PHEV share across distance bands. A logistic regression with continuous distance gives the odds ratio per additional 50 km. That odds ratio falls from 1.110 in the crude model to 1.044 after adjusting for model year and county income. The association stays positive but becomes weaker.
+  - **Q4.** For each legislative district and model-year group I computed the Tesla share and the HHI (the sum of squared percentage shares of all makes). The median HHI describes a typical district and the IQR measures how much districts differ. A paired Wilcoxon test compares each district's HHI between 2011–2014 and 2023. I repeated the analysis for BEVs only.
+- *Difficulties and how I handled them.*
+  - **Scope.** The raw table has 177,866 rows. I removed 389 vehicles registered outside Washington and 59 vehicles older than model year 2011, and recorded the row count after each filter with `RowLog`.
+  - **Q3: missing coordinates and join checks.** Of the remaining 177,418 rows, 4 have no `Vehicle Location`. I dropped them because their distance to Seattle cannot be computed, which leaves 177,414 rows. For the income join I used county FIPS codes. I checked that each code appears only once in the ACS table, and compared row counts before and after the join. All 177,414 rows matched, and the join kept the row count unchanged.
+  - **Q4: district and model-year checks.** I checked that legislative district codes lie in 1–49 and looked for empty make values. Neither check removed rows from the Washington sample. Q4 keeps the four rows without coordinates, because they still have the district and make needed for the HHI. Model year 2024 has only 7,072 registrations against 57,520 for 2023. Because 2024 is only partly recorded, I show it separately and use 2023 as the end point of the paired test.
+  - **Q4: reading the indicators.** The Tesla share, the median HHI and the IQR move in different directions, which makes it easy to claim too much.
+- *What I learned.*
+  - **Q3.** Fitting models on the same sample shows how an estimate changes as variables are added. Stratified tables reveal a problem that the overall result can hide: low-income counties have no data close to Seattle.
+  - **Q4.** The concentration in a typical district is different from how similar districts are to each other. The median HHI can fall while the IQR rises. A question about convergence therefore has to look directly at the spread, alongside the paired change in HHI by district.
+- *Limitations and future work.*
+  - **Q3.** County median income only describes the context where a vehicle is registered, and straight-line distance only measures closeness to Seattle. Low-income counties have no vehicles within 50 km, so the near-versus-far comparison in that group lacks data. Next steps would be to use road travel time, add urbanisation and access to charging, and check how the association changes with distance.
+  - **Q4.** The analysis uses a single registration snapshot. The make-up of older model-year groups may reflect vehicles that were retired or moved to another district. HHI here measures concentration of registered vehicles by make. Next steps would be to collect new registrations or sales by year, align district boundaries across periods, and check the results with model-year groups of equal length.
+- *LLM use.* Recorded in `LLM_USAGE.md`.
+
+**Phạm Tấn Nhật Thịnh (Q5, Q6).**
+- *Difficulties.*
+  - **Q5: the `Electric Utility` field.** Many rows list several utilities separated by `|` and `||`. Compared with tract data, these utilities' service areas overlap in many places, which made the field hard to analyse. I changed approach and grouped utilities by who owns them (investor-owned, cooperative and so on). I then tried several attribution rules (`primary`, `last`, `corrected`) to see whether any pattern held. The results turned out to be very sensitive to the rule, so few interesting conclusions survived.
+  - **Q5: wrong records.** I also found records that look wrong. For example, Tacoma's electric utility does not serve Bellevue, yet it is listed for vehicles there. Public sources also show that Snohomish PUD supplies electricity to the whole of Snohomish County, while PSE supplies only natural gas there. The unordered, messy lists made the field even harder to use.
+  - **Q6: a weak result.** The biggest difficulty in Q6 was the weak score (test AUC 0.58). We did not add leaking features such as make or model to push the score up. Instead, we computed a ceiling for any place-only model and used error analysis to show that the limit lies in the data, because BEVs and PHEVs are registered in the same areas.
+  - **How the ceiling was computed.** I gave each vehicle the actual BEV share of its tract during the test period. This is the best prediction possible from location alone, and its AUC is still only 0.70. However good a model is, it cannot pass about 0.70 using place alone. My model's 0.58 captures about 38% of the improvement that is possible.
+  - **Other Q6 difficulties.**
+    - Preventing leakage over time: train/test split and CV by model year, and only charging stations opened before 2022.
+    - Imbalanced classes and a BEV share that changes by year: AUC as the metric and the threshold chosen on CV.
+    - Keeping the CV-based model-selection rule even though gradient boosting did better on the test set.
+    - Re-checking the model with older ACS releases. These were blocked from Vietnam, so we obtained them through IPUMS NHGIS. The result hardly changed.
+- *What I learned.*
+  - A data field has to be checked before it is trusted, as the utility labels in Q5 showed.
+  - In Q6, a high score is worth nothing if it comes from information that would not be available at prediction time.
+  - The data split has to match how the model would be used in practice: split by year, for the main data and for every auxiliary source.
+  - A weak model can still answer a question clearly if we show how far any model could go and where it goes wrong.
+  - Following the rules set before looking at the test set, and not claiming more than was measured, matter more than the numbers themselves.
+- *LLM use.* I used Claude Code to help plan, draft and review code and notebooks; each use, and what I checked or changed, is recorded in `LLM_USAGE.md`.
 
 ## How to run
 
@@ -171,35 +267,37 @@ To run everything headless: `jupyter nbconvert --to notebook --execute --inplace
 
 8. Kaggle notebooks for the dataset (Code tab): https://www.kaggle.com/datasets/utkarshx27/electric-vehicle-population-data/code
 9. *The Status of Electric Vehicles in Washington*. https://merjemmm.github.io/WA-EV-Analysis/
-10. *(TODO, whole group: add each Kaggle notebook or analysis the group actually read, as "Author (year). Title. URL", with one line on what we took from it or how our work differs.)*
+10. vencerlanz09 (2022). *Electric Cars EDA with Feature Engineering* [Kaggle notebook]. https://www.kaggle.com/code/vencerlanz09/electric-cars-eda-with-feature-engineering. The most-voted notebook for this dataset: it drops rows with missing values, builds price-range and electric-range categories from the raw columns, and charts EV counts by location, make, model, type, CAFV eligibility and utility. It treats `Base MSRP` and `Electric Range` at face value. We instead show that their zeros are placeholders (98.1% and 51.7% of rows), treat them as missing, and test how the range trend depends on that choice (Q1, D6). We also split the multi-utility strings and check them against known service areas (Q5) rather than counting the raw labels.
+11. dima806 (2024). *Electric vehicle counts USA CatBoost+SHAP* [Kaggle notebook]. https://www.kaggle.com/code/dima806/electric-vehicle-counts-usa-catboost-shap. Fits a gradient-boosting model (CatBoost) with SHAP explanations on EV count data from several sources. Our ML question is different: Q6 classifies each vehicle as BEV or PHEV from place features only, with an explicit leakage list, a split by model year and permutation importance.
+12. Other notebooks on the dataset's Kaggle Code tab (16 in December 2026, e.g. *ElectricVehiclePopulationEDA* by sabirbagwan, *Electric Vehicle Analysis* by kylwood, *EDA on Electric Vehicles in Washington state (US)* by kripri265) are, judging from their outlines, mostly descriptive EDA: counts by make, model, county and type, and range histograms, without normalising by population, merging census or charging data, or reporting uncertainty. We took no code from them; they helped us see which questions had already been answered descriptively.
 
 ### C. Domain sources used to check the data
 
-11. Snohomish County PUD. *Quick facts* (service area: all of Snohomish County and Camano Island). https://www.snopud.com/quickfacts (used in Q5 to check the `Electric Utility` labels).
-12. Tacoma Public Utilities. *About Tacoma Power* (service area and service area map). https://www.mytpu.org/about-tpu/services/power/about-tacoma-power/ (used in Q5).
+13. Snohomish County PUD. *Quick facts* (service area: all of Snohomish County and Camano Island). https://www.snopud.com/quickfacts (used in Q5 to check the `Electric Utility` labels).
+14. Tacoma Public Utilities. *About Tacoma Power* (service area and service area map). https://www.mytpu.org/about-tpu/services/power/about-tacoma-power/ (used in Q5).
 
 ### D. Methods
 
-13. Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. *Journal of the American Statistical Association*, 47(260), 583–621.
-14. Tomczak, M., & Tomczak, E. (2014). The need to report effect size estimates revisited: An overview of some recommended measures of effect size. *Trends in Sport Sciences*, 1(21), 19–25. (ε² for Kruskal–Wallis)
-15. Efron, B., & Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall/CRC.
-16. Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, 22(158), 209–212.
-17. Hernán, M. A., & Robins, J. M. (2020). *Causal Inference: What If*. Chapman & Hall/CRC. (standardisation / g-computation, used for the adjusted BEV share in Q5)
-18. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32. (origin of permutation importance, used in Q6)
-19. Q4 concentration metric. HHI is the sum of the squared percentage shares of each make within a district and model-year cycle, on a scale of 0 to 10,000. See `src/features.py`.
+15. Kruskal, W. H., & Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. *Journal of the American Statistical Association*, 47(260), 583–621.
+16. Tomczak, M., & Tomczak, E. (2014). The need to report effect size estimates revisited: An overview of some recommended measures of effect size. *Trends in Sport Sciences*, 1(21), 19–25. (ε² for Kruskal–Wallis)
+17. Efron, B., & Tibshirani, R. J. (1993). *An Introduction to the Bootstrap*. Chapman & Hall/CRC.
+18. Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association*, 22(158), 209–212.
+19. Hernán, M. A., & Robins, J. M. (2020). *Causal Inference: What If*. Chapman & Hall/CRC. (standardisation / g-computation, used for the adjusted BEV share in Q5)
+20. Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32. (origin of permutation importance, used in Q6)
+21. Q4 concentration metric. HHI is the sum of the squared percentage shares of each make within a district and model-year cycle, on a scale of 0 to 10,000. See `src/features.py`.
 
 ### E. Software
 
-20. Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
-21. McKinney, W. (2010). Data structures for statistical computing in Python. *Proceedings of the 9th Python in Science Conference*, 56–61. (pandas)
-22. Virtanen, P., et al. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. *Nature Methods*, 17, 261–272.
-23. Harris, C. R., et al. (2020). Array programming with NumPy. *Nature*, 585, 357–362.
-24. Hunter, J. D. (2007). Matplotlib: A 2D graphics environment. *Computing in Science & Engineering*, 9(3), 90–95.
+22. Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
+23. McKinney, W. (2010). Data structures for statistical computing in Python. *Proceedings of the 9th Python in Science Conference*, 56–61. (pandas)
+24. Virtanen, P., et al. (2020). SciPy 1.0: Fundamental algorithms for scientific computing in Python. *Nature Methods*, 17, 261–272.
+25. Harris, C. R., et al. (2020). Array programming with NumPy. *Nature*, 585, 357–362.
+26. Hunter, J. D. (2007). Matplotlib: A 2D graphics environment. *Computing in Science & Engineering*, 9(3), 90–95.
 
 ### F. Course materials and AI assistance
 
-25. CSC17104 Programming for Data Science, *Final Project* brief (2026), `docs/CSC17104_2026_Final_Project.pdf`, and the lecturer's *Final Project* slides.
-26. LLM assistance: every use is recorded, with the prompt purpose and what was checked, in [`LLM_USAGE.md`](LLM_USAGE.md).
+27. CSC17104 Programming for Data Science, *Final Project* brief (2026), `docs/CSC17104_2026_Final_Project.pdf`, and the lecturer's *Final Project* slides.
+28. LLM assistance: every use is recorded, with the prompt purpose and what was checked, in [`LLM_USAGE.md`](LLM_USAGE.md).
 
 ## License and attribution
 
